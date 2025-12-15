@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>myechart 示例页面</title>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+  <style>
+    body { font-family: sans-serif; margin: 16px; }
+    #chart { width: 100%; height: 480px; }
+  </style>
+</head>
+<body>
+  <h2>myechart: 从后端 API 拉取数据并渲染 ECharts</h2>
+  <button id="logoutBtn" style="margin-left:12px;padding:6px 10px;">退出登录</button>
+  <div id="chart"></div>
+  <script>
+    document.getElementById('logoutBtn').addEventListener('click', function(){
+      if (!confirm('确认退出登录？')) return;
+      // 使用 GET 调用登出端点，服务器会清除会话并重定向到登录页
+      window.location.href = '/api/myechart/logout/';
+    });
+
+    async function fetchData() {
+      const resp = await fetch('/api/myechart/data/');
+      if (!resp.ok) throw new Error('fetch failed: ' + resp.status);
+      return resp.json();
+    }
+
+    function render(optionData) {
+      const dom = document.getElementById('chart');
+      const chart = echarts.init(dom);
+      const option = {
+        title: optionData.title || { text: '' },
+        tooltip: { trigger: 'axis' },
+        xAxis: optionData.xAxis || { type: 'category', data: [] },
+        yAxis: optionData.yAxis || { type: 'value' },
+        series: optionData.series || [],
+      };
+      chart.setOption(option);
+      window.addEventListener('resize', () => chart.resize());
+    }
+
+    (async function(){
+      try {
+        const data = await fetchData();
+        render(data);
+      } catch (e) {
+        document.getElementById('chart').innerText = '加载数据失败：' + e;
+      }
+    })();
+  </script>
+</body>
+</html>
